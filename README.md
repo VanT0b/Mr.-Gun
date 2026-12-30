@@ -1,16 +1,17 @@
-# Mr Gun Bot — Android diagnostic prototype v0.4
+# Mr Gun Bot — Android prototype v0.6
 
-Target device: Realme 11 (Android 11+). This is not yet an automatic player.
+Target device: Realme 11 (Android 11+).
 
-## Current functionality
-- Android AccessibilityService scaffold.
-- Periodic screenshot capture (Android 11+).
-- On-device ML Kit OCR for broad screen-state labels.
-- Experimental colour-region proposals for later computer-vision work.
-- GitHub Actions workflow to build a debug APK.
+## Implemented
+- Accessibility service captures the game display.
+- ML Kit OCR detects broad screen labels.
+- White rectangular face/head proposals are generated from each frame.
+- Proposal geometry accepts both square and wider face shapes.
+- Temporal tracker follows a candidate between frames and rejects large sudden lateral movement (a heuristic for a target being knocked away).
+- Diagnostic coordinates and confidence are written to Android logcat.
 
-## Safety and accuracy status
-Automated taps are intentionally disabled. The colour detector finds candidate coloured regions, not verified heads. OCR identifies broad UI states but cannot establish that the reticle is aligned with a head. Head-only firing, boss automation, roulette interaction, and retry automation are not implemented or validated.
+## Not yet a working automatic player
+The detector has not been validated against a full gameplay recording on-device. It can still mistake other white UI/game elements for a head. No firing, aiming, boss, reward-wheel, or restart gestures are enabled. The tracker is a filtering heuristic, not a trained model.
 
-## Cloud build
-Pushing to main or manually running the "Build MrGunBot APK" workflow installs Android SDK 35 and builds the debug APK. Download the MrGunBot-debug-apk artifact from the completed workflow run.
+## Build
+GitHub Actions builds a debug APK on pushes to main. Download the `MrGunBot-debug-apk` artifact from the latest completed workflow run.
