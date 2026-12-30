@@ -93,9 +93,9 @@ object HeadProposalDetector {
             val bw = c.maxX - c.minX + 1
             val bh = c.maxY - c.minY + 1
             val ratio = bw.toFloat() / bh.toFloat()
-            val minPixels = 18
+            val minPixels = 14
             // Reject tiny specks, long text strokes, and very elongated white objects.
-            if (c.pixels < minPixels || bw !in 8..60 || bh !in 7..48 || ratio !in 0.65f..1.65f) continue
+            if (c.pixels < minPixels || bw !in 7..64 || bh !in 6..48 || ratio !in 0.45f..2.5f) continue
 
             val left = c.minX * step
             val top = c.minY * step
@@ -121,7 +121,7 @@ object HeadProposalDetector {
                     }
                 }
             }
-            val shapeScore = 1f - min(1f, kotlin.math.abs(1f - ratio))
+            val shapeScore = 1f - min(1f, kotlin.math.abs(1.35f - ratio) / 1.35f)
             val evidenceScore = (torsoEvidence / 45f).coerceIn(0f, 1f)
             val score = 0.65f * shapeScore + 0.35f * evidenceScore
             proposals.add(Proposal(cx, cy, left, top, right, bottom, right - left + 1,
