@@ -1,7 +1,9 @@
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="Prototype screen capture and touch controller for Mr Gun"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:description="Screen capture and diagnostic controller for Mr Gun"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged|typeWindowContentChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
     android:canPerformGestures="true"
-    android:canRetrieveWindowContent="false"
-    android:notificationTimeout="100" />
+    android:canRetrieveWindowContent="true"
+    android:notificationTimeout="100"
+    android:packageNames="com.ketchapp.mrgun" />
