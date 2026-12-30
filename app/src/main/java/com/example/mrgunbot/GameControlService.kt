@@ -18,6 +18,7 @@ class GameControlService : AccessibilityService() {
     private var busy = false
     private var frameNumber = 0
     private var lastState = GameStateDetector.State.UNKNOWN
+    private val headTracker = HeadTargetTracker()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -50,8 +51,12 @@ class GameControlService : AccessibilityService() {
                                 frameNumber++
                                 val analysis = FrameAnalyzer.inspect(frame)
                                 val heads = HeadProposalDetector.inspect(frame)
-                                if (frameNumber % 12 == 0) {
+                                val trackedHead = headTracker.update(heads.proposals)
+                                if (frameNumber % 4 == 0) {
                                     Log.d(TAG, "Vision: ${analysis.candidates.size} colour regions; ${analysis.note}; head proposals=${heads.proposals.size}; ${heads.note}")
+                                    trackedHead?.let { t ->
+                                        Log.d(TAG, "TRACKED_HEAD x=${t.x} y=${t.y} stable=${t.stableFrames} ready=${t.ready} confidence=${t.confidence}")
+                                    } ?: Log.d(TAG, "TRACKED_HEAD none")
                                     heads.proposals.take(5).forEach { p ->
                                         Log.d(TAG, "HEAD_PROPOSAL center=(${p.centerX},${p.centerY}) box=[${p.left},${p.top},${p.right},${p.bottom}] torsoEvidence=${p.torsoEvidence} score=${p.score}")
                                     }
@@ -79,7 +84,7 @@ class GameControlService : AccessibilityService() {
                     }
                 })
             } else scheduleCapture()
-        }, 500)
+        }, 250)
     }
 
     companion object { private const val TAG = "MrGunBot" }
