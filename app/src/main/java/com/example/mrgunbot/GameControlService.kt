@@ -61,11 +61,15 @@ class GameControlService : AccessibilityService() {
                                         Log.d(TAG, "HEAD_PROPOSAL center=(${p.centerX},${p.centerY}) box=[${p.left},${p.top},${p.right},${p.bottom}] torsoEvidence=${p.torsoEvidence} score=${p.score}")
                                     }
                                 }
-                                GameStateDetector.inspect(frame) { detected ->
-                                    if (detected.state != lastState || frameNumber % 20 == 0) {
-                                        Log.i(TAG, "STATE=${detected.state} confidence=${detected.confidence} OCR='${detected.text}'")
-                                        lastState = detected.state
+                                if (frameNumber % 4 == 0) {
+                                    GameStateDetector.inspect(frame) { detected ->
+                                        if (detected.state != lastState || frameNumber % 20 == 0) {
+                                            Log.i(TAG, "STATE=${detected.state} confidence=${detected.confidence} OCR='${detected.text}'")
+                                            lastState = detected.state
+                                        }
+                                        frame.recycle()
                                     }
+                                } else {
                                     frame.recycle()
                                 }
                             }
@@ -84,7 +88,7 @@ class GameControlService : AccessibilityService() {
                     }
                 })
             } else scheduleCapture()
-        }, 250)
+        }, 300)
     }
 
     companion object { private const val TAG = "MrGunBot" }
