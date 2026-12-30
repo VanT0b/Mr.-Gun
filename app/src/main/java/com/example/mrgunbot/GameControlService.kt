@@ -38,7 +38,9 @@ class GameControlService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
     }
 
-    private fun isAutoFireArmed(): Boolean = getSharedPreferences("mrgunbot", MODE_PRIVATE).getBoolean("auto_fire_armed", false)
+    private fun isAutoFireArmed(): Boolean =
+        getSharedPreferences("mrgunbot", MODE_PRIVATE).getBoolean("auto_fire_armed", false) &&
+            rootInActiveWindow?.packageName?.toString() == GAME_PACKAGE
 
     private fun tapAt(x: Int, y: Int): Boolean {
         if (Build.VERSION.SDK_INT < 24) return false
@@ -111,5 +113,8 @@ class GameControlService : AccessibilityService() {
         }, 300)
     }
 
-    companion object { private const val TAG = "MrGunBot" }
+    companion object {
+        private const val TAG = "MrGunBot"
+        private const val GAME_PACKAGE = "com.ketchapp.mrgun"
+    }
 }
