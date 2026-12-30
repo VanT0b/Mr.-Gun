@@ -10,6 +10,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class MainActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences("mrgunbot", MODE_PRIVATE) }
+    private lateinit var status: TextView
+    private lateinit var armButton: Button
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val layout = LinearLayout(this).apply {
@@ -18,13 +22,35 @@ class MainActivity : Activity() {
             setPadding(32, 32, 32, 32)
         }
         layout.addView(TextView(this).apply {
-            text = "Mr Gun Bot — технический прототип\n\nЭтот этап проверяет доступ к экрану и управление касаниями. Автоматическая стрельба отключена: сначала требуется проверить распознавание головы."
-            textSize = 18f
+            text = "Mr Gun Bot — экспериментальный прототип\n\nСначала включи службу специальных возможностей. Затем можно отдельно вооружить тест касаний. Детектор пока не проверен на устройстве: возможны промахи и ложные срабатывания."
+            textSize = 17f
         })
         layout.addView(Button(this).apply {
             text = "Открыть специальные возможности"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
+        status = TextView(this).apply { textSize = 16f; setPadding(0, 24, 0, 8) }
+        layout.addView(status)
+        armButton = Button(this).apply {
+            setOnClickListener {
+                val next = !prefs.getBoolean("auto_fire_armed", false)
+                prefs.edit().putBoolean("auto_fire_armed", next).apply()
+                refreshArmState()
+            }
+        }
+        layout.addView(armButton)
         setContentView(layout)
+        refreshArmState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshArmState()
+    }
+
+    private fun refreshArmState() {
+        val armed = prefs.getBoolean("auto_fire_armed", false)
+        status.text = if (armed) "Тест касаний: ВКЛЮЧЁН" else "Тест касаний: выключен"
+        armButton.text = if (armed) "ОСТАНОВИТЬ АВТОСТРЕЛЬБУ" else "ВКЛЮЧИТЬ ТЕСТ АВТОСТРЕЛЬБЫ"
     }
 }
