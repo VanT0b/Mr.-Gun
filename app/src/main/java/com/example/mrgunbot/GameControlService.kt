@@ -1,0 +1,82 @@
+package com.example.mrgunbot
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityService.ScreenshotResult
+import android.graphics.Bitmap
+import android.graphics.Path
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.Display
+import android.view.accessibility.AccessibilityEvent
+
+/** Diagnostic-only screen capture and state recognition. No automated taps are issued. */
+class GameControlService : AccessibilityService() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var running = false
+    private var busy = false
+    private var frameNumber = 0
+    private var lastState = GameStateDetector.State.UNKNOWN
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        running = true
+        Log.i(TAG, "Service connected; diagnostic mode active")
+        scheduleCapture()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onInterrupt() { stopCapture() }
+    override fun onDestroy() { stopCapture(); super.onDestroy() }
+
+    private fun stopCapture() {
+        running = false
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    private fun scheduleCapture() {
+        handler.postDelayed({
+            if (!running || busy) return@postDelayed
+            if (Build.VERSION.SDK_INT >= 30) {
+                busy = true
+                takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                    override fun onSuccess(result: ScreenshotResult) {
+                        try {
+                            val hardware = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                            if (hardware != null) {
+                                val frame = hardware.copy(Bitmap.Config.ARGB_8888, false)
+                                hardware.recycle()
+                                frameNumber++
+                                val analysis = FrameAnalyzer.inspect(frame)
+                                if (frameNumber % 12 == 0) {
+                                    Log.d(TAG, "Vision: ${analysis.candidates.size} candidate regions; ${analysis.note}")
+                                }
+                                GameStateDetector.inspect(frame) { detected ->
+                                    if (detected.state != lastState || frameNumber % 20 == 0) {
+                                        Log.i(TAG, "STATE=${detected.state} confidence=${detected.confidence} OCR='${detected.text}'")
+                                        lastState = detected.state
+                                    }
+                                    frame.recycle()
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Frame analysis failed", e)
+                        } finally {
+                            result.hardwareBuffer.close()
+                            busy = false
+                            scheduleCapture()
+                        }
+                    }
+                    override fun onFailure(errorCode: Int) {
+                        Log.w(TAG, "Screenshot failed: $errorCode")
+                        busy = false
+                        scheduleCapture()
+                    }
+                })
+            } else scheduleCapture()
+        }, 500)
+    }
+
+    companion object { private const val TAG = "MrGunBot" }
+}
