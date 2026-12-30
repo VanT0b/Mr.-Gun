@@ -49,8 +49,12 @@ class GameControlService : AccessibilityService() {
                                 hardware.recycle()
                                 frameNumber++
                                 val analysis = FrameAnalyzer.inspect(frame)
+                                val heads = HeadProposalDetector.inspect(frame)
                                 if (frameNumber % 12 == 0) {
-                                    Log.d(TAG, "Vision: ${analysis.candidates.size} candidate regions; ${analysis.note}")
+                                    Log.d(TAG, "Vision: ${analysis.candidates.size} colour regions; ${analysis.note}; head proposals=${heads.proposals.size}; ${heads.note}")
+                                    heads.proposals.take(5).forEach { p ->
+                                        Log.d(TAG, "HEAD_PROPOSAL center=(${p.centerX},${p.centerY}) box=[${p.left},${p.top},${p.right},${p.bottom}] torsoEvidence=${p.torsoEvidence} score=${p.score}")
+                                    }
                                 }
                                 GameStateDetector.inspect(frame) { detected ->
                                     if (detected.state != lastState || frameNumber % 20 == 0) {
