@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityService.ScreenshotResult
 import android.graphics.Bitmap
 import android.graphics.Path
+import android.view.accessibility.AccessibilityNodeInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -18,7 +19,8 @@ class GameControlService : AccessibilityService() {
     private var busy = false
     private var frameNumber = 0
     private var lastState = GameStateDetector.State.UNKNOWN
-    private val headTracker = HeadTargetTracker()
+    private val headTracker = HeadTargetTracker(requiredStableFrames = 3)
+    private var lastShotAt = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -34,6 +36,17 @@ class GameControlService : AccessibilityService() {
     private fun stopCapture() {
         running = false
         handler.removeCallbacksAndMessages(null)
+    }
+
+    private fun isAutoFireArmed(): Boolean = getSharedPreferences("mrgunbot", MODE_PRIVATE).getBoolean("auto_fire_armed", false)
+
+    private fun tapAt(x: Int, y: Int): Boolean {
+        if (Build.VERSION.SDK_INT < 24) return false
+        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        val gesture = android.accessibilityservice.GestureDescription.Builder()
+            .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 55))
+            .build()
+        return dispatchGesture(gesture, null, null)
     }
 
     private fun scheduleCapture() {
@@ -52,6 +65,13 @@ class GameControlService : AccessibilityService() {
                                 val analysis = FrameAnalyzer.inspect(frame)
                                 val heads = HeadProposalDetector.inspect(frame)
                                 val trackedHead = headTracker.update(heads.proposals)
+                                if (trackedHead != null && trackedHead.ready && isAutoFireArmed() && System.currentTimeMillis() - lastShotAt >= 900L) {
+                                    val fired = tapAt(trackedHead.x, trackedHead.y)
+                                    if (fired) {
+                                        lastShotAt = System.currentTimeMillis()
+                                        Log.i(TAG, "AUTO_TAP x=${trackedHead.x} y=${trackedHead.y} confidence=${trackedHead.confidence}")
+                                    }
+                                }
                                 if (frameNumber % 4 == 0) {
                                     Log.d(TAG, "Vision: ${analysis.candidates.size} colour regions; ${analysis.note}; head proposals=${heads.proposals.size}; ${heads.note}")
                                     trackedHead?.let { t ->
