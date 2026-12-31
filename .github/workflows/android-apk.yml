@@ -17,9 +17,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           yes | sdkmanager --licenses
       - uses: gradle/actions/setup-gradle@v4
