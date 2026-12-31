@@ -16,20 +16,34 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Never leave experimental auto-fire armed across a fresh app launch.
+        prefs.edit().putBoolean("auto_fire_armed", false).apply()
+
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(32, 32, 32, 32)
         }
         layout.addView(TextView(this).apply {
-            text = "Mr Gun Bot — экспериментальный прототип\n\nСначала включи службу специальных возможностей. Затем можно отдельно вооружить тест касаний. Детектор пока не проверен на устройстве: возможны промахи и ложные срабатывания."
+            text = "Mr Gun Bot — экспериментальный прототип\n\n" +
+                "Сначала включи службу специальных возможностей. " +
+                "Затем при необходимости отдельно включи экспериментальную автострельбу.\n\n" +
+                "Важно: детектор белых областей ещё не проверен на устройстве и может ошибаться. " +
+                "Не оставляй автострельбу включённой без наблюдения. " +
+                "При каждом новом запуске приложения она автоматически выключается."
             textSize = 17f
         })
         layout.addView(Button(this).apply {
             text = "Открыть специальные возможности"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            setOnClickListener {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
         })
-        status = TextView(this).apply { textSize = 16f; setPadding(0, 24, 0, 8) }
+        status = TextView(this).apply {
+            textSize = 16f
+            setPadding(0, 24, 0, 8)
+        }
         layout.addView(status)
         armButton = Button(this).apply {
             setOnClickListener {
@@ -50,7 +64,15 @@ class MainActivity : Activity() {
 
     private fun refreshArmState() {
         val armed = prefs.getBoolean("auto_fire_armed", false)
-        status.text = if (armed) "Тест касаний: ВКЛЮЧЁН" else "Тест касаний: выключен"
-        armButton.text = if (armed) "ОСТАНОВИТЬ АВТОСТРЕЛЬБУ" else "ВКЛЮЧИТЬ ТЕСТ АВТОСТРЕЛЬБЫ"
+        status.text = if (armed) {
+            "Экспериментальная автострельба: ВКЛЮЧЕНА"
+        } else {
+            "Экспериментальная автострельба: выключена"
+        }
+        armButton.text = if (armed) {
+            "ОСТАНОВИТЬ АВТОСТРЕЛЬБУ"
+        } else {
+            "ВКЛЮЧИТЬ ТЕСТ АВТОСТРЕЛЬБЫ"
+        }
     }
 }
