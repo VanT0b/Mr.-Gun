@@ -10,6 +10,7 @@ import android.os.Looper
 import android.util.Log
 import android.util.DisplayMetrics
 import android.view.Display
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 
 /**
@@ -71,8 +72,9 @@ class GameControlService : AccessibilityService() {
 
         // Screenshot buffers can use a different pixel size from accessibility gesture coordinates.
         val metrics = DisplayMetrics()
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
         @Suppress("DEPRECATION")
-        windowManager.defaultDisplay.getRealMetrics(metrics)
+        wm.defaultDisplay.getRealMetrics(metrics)
         val screenX = (x.toFloat() * metrics.widthPixels / screenshotWidth)
             .toInt().coerceIn(0, metrics.widthPixels - 1)
         val screenY = (y.toFloat() * metrics.heightPixels / screenshotHeight)
