@@ -12,7 +12,7 @@ import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * Experimental screenshot analysis, test-fire and OCR-based restart service.
+ * Experimental screenshot analysis, test-fire and icon-based restart service.
  * Detection is heuristic and must be validated on the device.
  */
 class GameControlService : AccessibilityService() {
@@ -107,6 +107,20 @@ class GameControlService : AccessibilityService() {
                                 if (captured != null) {
                                     frameNumber++
                                     val analysis = FrameAnalyzer.inspect(captured)
+
+                                    // Detect the restart button's square icon directly; OCR cannot see it.
+                                    val restartCenter = RestartIconDetector.findCenter(captured)
+                                    val now = System.currentTimeMillis()
+                                    if (restartCenter != null && isAutoRestartArmed() &&
+                                        now - lastRestartAt >= RESTART_COOLDOWN_MS
+                                    ) {
+                                        val (restartX, restartY) = restartCenter
+                                        if (tapAt(restartX, restartY)) {
+                                            lastRestartAt = now
+                                            Log.i(TAG, "RESTART_ICON_TAP x=$restartX y=$restartY")
+                                        }
+                                    }
+
                                     val heads = HeadProposalDetector.inspect(captured)
                                     val trackedHead = headTracker.update(heads.proposals)
 
@@ -166,23 +180,6 @@ class GameControlService : AccessibilityService() {
                                                     lastState = detected.state
                                                 }
 
-                                                val bounds = detected.restartBounds
-                                                val now = System.currentTimeMillis()
-                                                if (detected.state == GameStateDetector.State.GAME_OVER &&
-                                                    bounds != null && isAutoRestartArmed() &&
-                                                    now - lastRestartAt >= RESTART_COOLDOWN_MS
-                                                ) {
-                                                    val x = bounds.centerX()
-                                                    val y = bounds.centerY()
-                                                    if (tapAt(x, y)) {
-                                                        lastRestartAt = now
-                                                        Log.i(
-                                                            TAG,
-                                                            "RESTART_TAP x=$x y=$y " +
-                                                                "bounds=$bounds"
-                                                        )
-                                                    }
-                                                }
                                             } finally {
                                                 if (!captured.isRecycled) captured.recycle()
                                             }
