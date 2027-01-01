@@ -12,8 +12,8 @@ import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * Experimental screenshot analysis and explicitly armed test-fire service.
- * Target proposals are heuristic and must be validated on the device.
+ * Experimental screenshot analysis, test-fire and OCR-based restart service.
+ * Detection is heuristic and must be validated on the device.
  */
 class GameControlService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
@@ -23,6 +23,7 @@ class GameControlService : AccessibilityService() {
     private var lastState = GameStateDetector.State.UNKNOWN
     private val headTracker = HeadTargetTracker(requiredStableFrames = 3)
     private var lastShotAt = 0L
+    private var lastRestartAt = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -49,11 +50,16 @@ class GameControlService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
     }
 
-    private fun isAutoFireArmed(): Boolean {
-        if (!getSharedPreferences("mrgunbot", MODE_PRIVATE)
-                .getBoolean("auto_fire_armed", false)) return false
-        return rootInActiveWindow?.packageName?.toString() == GAME_PACKAGE
-    }
+    private fun isGameForeground(): Boolean =
+        rootInActiveWindow?.packageName?.toString() == GAME_PACKAGE
+
+    private fun isAutoFireArmed(): Boolean =
+        getSharedPreferences("mrgunbot", MODE_PRIVATE)
+            .getBoolean("auto_fire_armed", false) && isGameForeground()
+
+    private fun isAutoRestartArmed(): Boolean =
+        getSharedPreferences("mrgunbot", MODE_PRIVATE)
+            .getBoolean("auto_restart_armed", false) && isGameForeground()
 
     private fun tapAt(x: Int, y: Int): Boolean {
         if (Build.VERSION.SDK_INT < 24 || x < 0 || y < 0) return false
@@ -159,6 +165,24 @@ class GameControlService : AccessibilityService() {
                                                     )
                                                     lastState = detected.state
                                                 }
+
+                                                val bounds = detected.restartBounds
+                                                val now = System.currentTimeMillis()
+                                                if (detected.state == GameStateDetector.State.GAME_OVER &&
+                                                    bounds != null && isAutoRestartArmed() &&
+                                                    now - lastRestartAt >= RESTART_COOLDOWN_MS
+                                                ) {
+                                                    val x = bounds.centerX()
+                                                    val y = bounds.centerY()
+                                                    if (tapAt(x, y)) {
+                                                        lastRestartAt = now
+                                                        Log.i(
+                                                            TAG,
+                                                            "RESTART_TAP x=$x y=$y " +
+                                                                "bounds=$bounds"
+                                                        )
+                                                    }
+                                                }
                                             } finally {
                                                 if (!captured.isRecycled) captured.recycle()
                                             }
@@ -199,5 +223,6 @@ class GameControlService : AccessibilityService() {
         private const val TAG = "MrGunBot"
         private const val GAME_PACKAGE = "com.ketchapp.mrgun"
         private const val CAPTURE_INTERVAL_MS = 300L
+        private const val RESTART_COOLDOWN_MS = 2500L
     }
 }
