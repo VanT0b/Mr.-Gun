@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.util.DisplayMetrics
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 
@@ -24,6 +25,8 @@ class GameControlService : AccessibilityService() {
     private val headTracker = HeadTargetTracker(requiredStableFrames = 3)
     private var lastShotAt = 0L
     private var lastRestartAt = 0L
+    private var screenshotWidth = 0
+    private var screenshotHeight = 0
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -62,8 +65,22 @@ class GameControlService : AccessibilityService() {
             .getBoolean("auto_restart_armed", false) && isGameForeground()
 
     private fun tapAt(x: Int, y: Int): Boolean {
-        if (Build.VERSION.SDK_INT < 24 || x < 0 || y < 0) return false
-        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        if (Build.VERSION.SDK_INT < 24 || x < 0 || y < 0 ||
+            screenshotWidth <= 0 || screenshotHeight <= 0
+        ) return false
+
+        // Screenshot buffers can use a different pixel size from accessibility gesture coordinates.
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        windowManager.defaultDisplay.getRealMetrics(metrics)
+        val screenX = (x.toFloat() * metrics.widthPixels / screenshotWidth)
+            .toInt().coerceIn(0, metrics.widthPixels - 1)
+        val screenY = (y.toFloat() * metrics.heightPixels / screenshotHeight)
+            .toInt().coerceIn(0, metrics.heightPixels - 1)
+        Log.d(TAG, "TAP_COORD screenshot=($x,$y) frame=" +
+            "${screenshotWidth}x${screenshotHeight} display=" +
+            "${metrics.widthPixels}x${metrics.heightPixels} mapped=($screenX,$screenY)")
+        val path = Path().apply { moveTo(screenX.toFloat(), screenY.toFloat()) }
         val gesture = android.accessibilityservice.GestureDescription.Builder()
             .addStroke(
                 android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 55)
@@ -105,6 +122,8 @@ class GameControlService : AccessibilityService() {
 
                                 val captured = frame
                                 if (captured != null) {
+                                    screenshotWidth = captured.width
+                                    screenshotHeight = captured.height
                                     frameNumber++
                                     val analysis = FrameAnalyzer.inspect(captured)
 
